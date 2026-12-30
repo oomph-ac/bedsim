@@ -139,6 +139,27 @@ func TestGlidePreservesFallDistanceDuringFastDescent(t *testing.T) {
 	}
 }
 
+func TestGlideFallDistance(t *testing.T) {
+	for _, test := range []struct {
+		name                            string
+		fallDistance, velocityY, movedY float32
+		want                            float32
+	}{
+		{name: "shallow descent", fallDistance: 12, velocityY: -0.25, movedY: -0.25, want: 1.25},
+		{name: "threshold keeps the fall", fallDistance: 12, velocityY: -0.5, movedY: -0.25, want: 12.25},
+		{name: "steep descent", fallDistance: 12, velocityY: -1, movedY: -1, want: 13},
+		{name: "level", fallDistance: 12, velocityY: 0, movedY: 0, want: 1},
+		{name: "climb", fallDistance: 12, velocityY: 0.25, movedY: 0.25, want: 0},
+		{name: "dive turned into a climb", fallDistance: 12, velocityY: -1, movedY: 0.25, want: 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := GlideFallDistance(test.fallDistance, test.velocityY, test.movedY); got != test.want {
+				t.Fatalf("fall distance = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
 func TestSneakEdgeProtectionRequiresGround(t *testing.T) {
 	sim := &Simulator{World: staticWorld{chunkLoaded: true, boxes: []cube.BBox32{
 		cube.Box32(-1, -1, -1, 0, 0, 1),

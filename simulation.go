@@ -896,9 +896,7 @@ func completeTeleport(state *MovementState) {
 }
 
 func (s *Simulator) simulateGlide(state *MovementState) {
-	if state.Vel.Y() > glideFallDistanceVelocityThreshold {
-		state.FallDistance = 1
-	}
+	state.FallDistance = glideEntryFallDistance(state.FallDistance, state.Vel.Y())
 
 	// The look vector uses the previous rotation plus the wrapped delta, with
 	// pitch negated before the table lookup; every product is rounded to float32.
@@ -998,15 +996,31 @@ func (s *Simulator) setPostCollisionMotion(state *MovementState, oldVel mgl32.Ve
 }
 
 func updateFallDistance(state *MovementState, oldY float32) {
-	yDelta := state.Pos.Y() - oldY
-	if yDelta < 0 && !state.OnGround {
-		state.FallDistance -= yDelta
-	} else if yDelta > 0 {
-		state.FallDistance = 0
-	}
+	state.FallDistance = movedFallDistance(state.FallDistance, state.Pos.Y()-oldY)
 	if state.OnGround && state.FallDistance > 0 {
 		state.FallDistance = 0
 	}
+}
+
+// GlideFallDistance returns the fall distance after an airborne gliding tick
+// that began with vertical velocity velocityY and moved the player up by
+// movedY, which is negative while descending.
+func GlideFallDistance(fallDistance, velocityY, movedY float32) float32 {
+	return movedFallDistance(glideEntryFallDistance(fallDistance, velocityY), movedY)
+}
+
+func glideEntryFallDistance(fallDistance, velocityY float32) float32 {
+	if velocityY > glideFallDistanceVelocityThreshold {
+		return 1
+	}
+	return fallDistance
+}
+
+func movedFallDistance(fallDistance, movedY float32) float32 {
+	if movedY > 0 {
+		return 0
+	}
+	return fallDistance - movedY
 }
 
 func moveRelative(state *MovementState, moveRelativeSpeed float32) {
